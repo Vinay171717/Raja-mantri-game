@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>👑 SHAHI DARBAR • RAJA MANTRI CHOR SIPAHI</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            royal: {
+              gold: '#D4AF37',
+              goldLight: '#F5E086',
+              ruby: '#9B111E',
+              emerald: '#097969',
+              sapphire: '#0F52BA',
+              onyx: '#0B0B0E',
+              parchment: '#E8D8B0',
+              dungeon: '#1C120C'
+            }
+          },
+          fontFamily: {
+            serif: ['Georgia', 'Cambria', 'Cinzel', 'serif'],
+            sans: ['system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top);
+      --sab: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at center, #1E1208 0%, #0D0804 60%, #050302 100%);
+      color: #F8FAFC;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: var(--sat);
+      padding-bottom: var(--sab);
+      font-family: Georgia, Cambria, 'Times New Roman', serif;
+      overflow-x: hidden;
+    }
+
+    /* Ancient Stone & Filigree Borders */
+    .darbar-panel {
+      background: linear-gradient(145deg, rgba(32, 20, 10, 0.88), rgba(18, 11, 5, 0.94));
+      border: 2px solid #D4AF37;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.18), inset 0 0 15px rgba(0,0,0,0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .dungeon-panel {
+      background: radial-gradient(circle, #2A150C 0%, #150904 100%);
+      border: 2px solid #8B0000;
+      box-shadow: 0 0 25px rgba(139, 0, 0, 0.4), inset 0 0 20px rgba(0,0,0,0.9);
+    }
+
+    .card-scene {
+      perspective: 1200px;
+    }
+    .card-flip {
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .card-flip.flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Jail Iron Bars Overlay */
+    .jail-bars {
+      background-image: repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(40, 40, 40, 0.8) 20px, rgba(20, 20, 20, 0.9) 26px);
+    }
+
+    /* Timer Ring */
+    .timer-ring-circle {
+      transition: stroke-dashoffset 0.25s linear, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Dynamic Leaderboard Row Animation */
+    .leaderboard-row {
+      transition: transform 0.6s ease, opacity 0.5s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between antialiased">
+
+  <!-- ==================== ROYAL HEADER ==================== -->
+  <header class="w-full max-w-lg px-4 py-3 flex items-center justify-between z-30 sticky top-0 bg-stone-950/90 border-b border-amber-500/30 backdrop-blur-md">
+    <div class="flex items-center space-x-2.5">
+      <span class="text-2xl drop-shadow-[0_0_8px_gold]">👑</span>
+      <div>
+        <h1 class="text-xs font-black tracking-widest uppercase bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-600 bg-clip-text text-transparent">
+          Shahi Darbar • 15th Century
+        </h1>
+        <div id="header-turn-badge" class="hidden text-[11px] font-bold text-amber-300 flex items-center gap-1.5">
+          <span>Assembly <span id="current-turn-num">1</span>/<span id="total-turn-num">12</span></span>
+          <span id="final-third-pill" class="hidden px-1.5 py-0.2 bg-gradient-to-r from-red-600 to-amber-600 text-[9px] font-bold text-white rounded-full animate-pulse">🔥 1.5× TREASURE</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-2">
+      <button id="btn-sound-toggle" aria-label="Audio" class="w-8 h-8 rounded-full darbar-panel flex items-center justify-center text-xs text-amber-300 active:scale-95 transition">
+        <span id="sound-icon">🔊</span>
+      </button>
+      <button id="btn-open-history" aria-label="History" class="w-8 h-8 rounded-full darbar-panel text-amber-300 flex items-center justify-center active:scale-95 transition text-xs">
+        📜
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN COURT STAGE ==================== -->
+  <main id="app-container" class="w-full max-w-lg flex-1 px-4 py-3 flex flex-col justify-center relative z-10">
+
+    <!-- 1. RESUME ACTIVE SESSION -->
+    <div id="resume-banner" class="hidden darbar-panel p-4 rounded-2xl mb-4 text-center">
+      <p class="text-xs uppercase font-bold text-amber-400 tracking-wider">📜 Royal Court Session In Progress</p>
+      <p class="text-xs text-amber-200 mt-1" id="resume-details">Court #4 of 12</p>
+      <div class="flex gap-2 mt-3">
+        <button id="btn-resume" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs tracking-wider uppercase transition active:scale-95">Enter Darbar</button>
+        <button id="btn-discard-saved" class="px-3 py-2 rounded-xl bg-stone-900 border border-amber-500/30 text-amber-400 font-bold text-xs uppercase active:scale-95">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- 2. SETUP SCREEN: ANCIENT DARBAR ASSEMBLY -->
+    <section id="screen-setup" class="w-full flex flex-col space-y-3.5">
+      <div class="darbar-panel p-4 rounded-3xl text-center relative overflow-hidden">
+        <div class="absolute -top-4 -right-4 text-6xl opacity-10">👑</div>
+        <h2 class="text-xl font-extrabold tracking-wider text-amber-300 uppercase">Assemble the Court</h2>
+        <p class="text-xs text-amber-200/70 mt-0.5">Four noble seats are prepared in the King's Presence</p>
+      </div>
+
+      <!-- 4 Royal Seated Alcoves -->
+      <div class="darbar-panel p-3.5 rounded-2xl space-y-2">
+        <label class="text-[10px] font-bold uppercase tracking-widest text-amber-400 block text-center">🏛️ Four Court Seats (Pass & Play)</label>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="relative bg-stone-900/90 border border-amber-500/40 rounded-xl p-2">
+            <span class="text-[10px] text-amber-400 font-bold block mb-0.5">Seat 1 (North)</span>
+            <input id="input-p1" type="text" maxlength="12" value="Rahul" class="w-full bg-transparent text-sm font-bold text-amber-200 focus:outline-none">
+          </div>
+          <div class="relative bg-stone-900/90 border border-amber-500/40 rounded-xl p-2">
+            <span class="text-[10px] text-amber-400 font-bold block mb-0.5">Seat 2 (East)</span>
+            <input id="input-p2" type="text" maxlength="12" value="Amit" class="w-full bg-transparent text-sm font-bold text-amber-200 focus:outline-none">
+          </div>
+          <div class="relative bg-stone-900/90 border border-amber-500/40 rounded-xl p-2">
+            <span class="text-[10px] text-amber-400 font-bold block mb-0.5">Seat 3 (South)</span>
+            <input id="input-p3" type="text" maxlength="12" value="Vikram" class="w-full bg-transparent text-sm font-bold text-amber-200 focus:outline-none">
+          </div>
+          <div class="relative bg-stone-900/90 border border-amber-500/40 rounded-xl p-2">
+            <span class="text-[10px] text-amber-400 font-bold block mb-0.5">Seat 4 (West)</span>
+            <input id="input-p4" type="text" maxlength="12" value="Mohit" class="w-full bg-transparent text-sm font-bold text-amber-200 focus:outline-none">
+          </div>
+        </div>
+      </div>
+
+      <!-- Presets & Match Rules -->
+      <div class="darbar-panel p-3.5 rounded-2xl space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <label class="text-[11px] font-bold uppercase text-amber-300 block">Total Court Assemblies</label>
+            <p class="text-[10px] text-amber-400/60">Multiples of 3</p>
+          </div>
+          <select id="select-turns" class="bg-stone-900 border border-amber-500/50 text-amber-300 font-bold text-xs rounded-xl px-2.5 py-1.5 focus:outline-none">
+            <option value="6">6 Assemblies</option>
+            <option value="9">9 Assemblies</option>
+            <option value="12" selected>12 Assemblies</option>
+            <option value="18">18 Assemblies</option>
+            <option value="24">24 Assemblies</option>
+          </select>
+        </div>
+
+        <div class="border-t border-amber-500/20 pt-2 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-amber-200">Mode / Interrogation</span>
+            <p class="text-[10px] text-amber-400/60" id="mode-desc">Classic Darbar (15s)</p>
+          </div>
+          <select id="select-mode" class="bg-stone-900 border border-amber-500/50 text-amber-300 font-medium text-xs rounded-xl px-2 py-1 focus:outline-none">
+            <option value="classic">Darbar (15s)</option>
+            <option value="fast">Fast (10s)</option>
+            <option value="expert">Tense (8s)</option>
+            <option value="chaos">Chaos (12s)</option>
+          </select>
+        </div>
+
+        <div class="border-t border-amber-500/20 pt-2 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-amber-200">👑 Ancient Relics (Power-Ups)</span>
+            <p class="text-[10px] text-amber-400/60">1 single-use relic power per courtier</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="toggle-powerups" type="checkbox" checked class="sr-only peer">
+            <div class="w-10 h-5 bg-stone-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-stone-950 after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+          </label>
+        </div>
+      </div>
+
+      <button id="btn-start-game" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600 text-stone-950 font-black text-sm tracking-widest uppercase shadow-xl shadow-amber-600/30 active:scale-[0.98] transition">
+        📜 Open The Royal Court
+      </button>
+    </section>
+
+    <!-- 3. TURN INTRO / DARBAR SEATED VIEW & INDIAN HISTORY FACT -->
+    <section id="screen-turn-intro" class="hidden w-full flex flex-col space-y-3.5 text-center py-2">
+      <div class="darbar-panel p-4 rounded-3xl relative overflow-hidden">
+        <span class="text-[10px] uppercase font-bold tracking-widest text-amber-400 border border-amber-500/40 px-3 py-0.5 rounded-full">Royal Session Announcement</span>
+        <h2 class="text-2xl font-black text-amber-300 mt-2">COURT ASSEMBLY #<span id="intro-turn-number">1</span></h2>
+        <p class="text-xs text-amber-200/80 mt-0.5">Four noble scrolls are folded in secrecy.</p>
+      </div>
+
+      <!-- History Fact Parchment Card -->
+      <div class="darbar-panel p-3.5 rounded-2xl border-amber-500/60 bg-amber-950/20 text-left space-y-1">
+        <div class="flex items-center gap-1.5 text-amber-400 text-xs font-bold uppercase tracking-wider">
+          <span>📜</span> <span>Chronicle of Ancient Bharat</span>
+        </div>
+        <p id="history-fact-text" class="text-xs text-amber-200/90 leading-relaxed italic">
+          "During the Mauryan Empire, Chanakya codified court espionage and statecraft in the revered Arthashastra."
+        </p>
+      </div>
+
+      <!-- Court Seating Summary without scores -->
+      <div class="darbar-panel p-3.5 rounded-2xl space-y-2">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400/80 block text-left">🏛️ Court Seating Assembly</span>
+        <div id="intro-mini-scores" class="grid grid-cols-2 gap-2 text-left">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+      <!-- Boost notice if final third -->
+      <div id="intro-boost-card" class="hidden darbar-panel border-red-500 p-2.5 rounded-2xl text-center animate-pulse">
+        <span class="text-lg">🔥</span>
+        <p class="text-xs font-black text-red-400 uppercase">Grand Royal Treasury 1.5× Multiplier Active!</p>
+      </div>
+
+      <button id="btn-begin-turn-handoff" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 text-stone-950 font-black text-xs tracking-widest uppercase shadow-xl shadow-amber-500/20 active:scale-95 transition">
+        📜 Pass Parchments in Secret
+      </button>
+    </section>
+
+    <!-- 4. PASS-AND-PLAY HANDOFF -->
+    <section id="screen-handoff" class="hidden w-full flex flex-col items-center justify-center space-y-5 text-center py-8">
+      <div class="w-20 h-20 rounded-full darbar-panel flex items-center justify-center text-3xl shadow-2xl animate-pulse">
+        📜
+      </div>
+
+      <div class="space-y-1">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Private Royal Scroll</p>
+        <h3 class="text-base text-stone-300">PASS THE PHONE TO</h3>
+        <h2 id="handoff-player-name" class="text-2xl font-black text-amber-300 uppercase tracking-wide">RAHUL</h2>
+      </div>
+
+      <div class="darbar-panel p-3.5 rounded-2xl max-w-xs text-[11px] text-amber-200/80">
+        ⚠️ Shield the screen from other courtiers. Your true role must remain confidential.
+      </div>
+
+      <button id="btn-ready-to-view" class="w-full py-3.5 rounded-2xl bg-amber-500 text-stone-950 font-black text-xs uppercase tracking-wider active:scale-95 transition">
+        👁️ Open Secret Parchment
+      </button>
+    </section>
+
+    <!-- 5. PRIVATE ROLE CARD WITH ANCIENT THEME & POWER-UPS (NO SCORES LEAKED) -->
+    <section id="screen-private-reveal" class="hidden w-full flex flex-col items-center space-y-4 text-center">
+      <div class="space-y-0.5">
+        <p class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Secret Identity Scroll</p>
+        <h3 id="reveal-player-header" class="text-base font-black text-white">Rahul's Secret Scroll</h3>
+      </div>
+
+      <!-- 3D Card Scene -->
+      <div class="card-scene w-full max-w-[280px] h-[360px]">
+        <div id="role-card-inner" class="card-flip w-full h-full relative cursor-pointer">
+          <!-- Sealed Parchment Front -->
+          <div class="card-face w-full h-full rounded-3xl darbar-panel p-5 flex flex-col items-center justify-between absolute inset-0 bg-stone-950">
+            <div class="w-full flex justify-between items-center text-amber-400 text-[10px] font-bold">
+              <span>👑 ROYAL SEAL</span>
+              <span>SEAT #<span id="card-p-num">1</span></span>
+            </div>
+            <div class="flex flex-col items-center space-y-2">
+              <div class="w-16 h-16 rounded-full bg-stone-900 border border-amber-500/50 flex items-center justify-center text-3xl shadow-inner">
+                🪶
+              </div>
+              <p class="text-sm font-black text-amber-200 tracking-wider">TAP TO BREAK SEAL</p>
+              <p class="text-[10px] text-stone-400 max-w-[170px]">Only the rightful seated courtier should read this decree.</p>
+            </div>
+            <span class="text-[9px] uppercase tracking-widest text-amber-500/60 font-bold">Royal Mandate of India</span>
+          </div>
+
+          <!-- Revealed Scroll Back -->
+          <div id="card-back-container" class="card-face card-back w-full h-full rounded-3xl p-5 flex flex-col items-center justify-between absolute inset-0 darbar-panel border-2">
+            <!-- Populated via JS (Pure role identity - no player balance) -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Power Up Action within Reveal -->
+      <div id="private-powerup-bar" class="w-full max-w-[280px] hidden">
+        <button id="btn-use-powerup" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-yellow-600 text-stone-950 font-bold text-xs uppercase tracking-wider transition shadow-lg flex items-center justify-center gap-1.5 active:scale-95">
+          <span>⚡</span> <span id="powerup-btn-label">Invoke Royal Relic</span>
+        </button>
+      </div>
+
+      <button id="btn-hide-role-pass" class="w-full max-w-[280px] py-3 rounded-2xl bg-stone-900 hover:bg-stone-800 text-amber-300 font-bold text-xs uppercase border border-amber-500/30 active:scale-95 transition">
+        🔒 Fold Scroll & Pass Phone
+      </button>
+    </section>
+
+    <!-- 6. DARBAR SESSION (NO PUBLIC RAJA/SOLDIER REVEAL) -->
+    <section id="screen-court-session" class="hidden w-full flex flex-col space-y-4 text-center py-2">
+      <div class="darbar-panel p-4 rounded-3xl space-y-1">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400 border border-amber-500/30 px-3 py-0.5 rounded-full">Grand Court In Session</span>
+        <h2 class="text-2xl font-black text-amber-300 mt-1">The Throne Awaits</h2>
+        <p class="text-xs text-amber-200/80">All four players sit in the assembly. The Mantri must now uncover the King and the Thief!</p>
+      </div>
+
+      <div class="darbar-panel p-4 rounded-2xl space-y-2.5 text-left">
+        <div class="flex items-center space-x-2">
+          <span class="text-2xl">🧠</span>
+          <div>
+            <h4 class="text-sm font-black text-blue-400">Mantri's Royal Task</h4>
+            <p class="text-[11px] text-stone-300">1. Identify "Who is my Lord (King)?" for +100 🪙.</p>
+            <p class="text-[11px] text-stone-300">2. Cross-examine & send the Chor (Thief) to the Dungeon!</p>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-start-lord-guess" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-stone-950 font-black text-xs uppercase tracking-widest shadow-xl shadow-amber-500/20 active:scale-95 transition">
+        🧠 Mantri, Step Forward to Cross-Examine
+      </button>
+    </section>
+
+    <!-- 7. MANTRI IDENTIFIES "WHO IS MY LORD?" (STEP 1) -->
+    <section id="screen-guess-lord" class="hidden w-full flex flex-col space-y-3.5 text-center py-2">
+      <div class="darbar-panel p-3.5 rounded-2xl space-y-1">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Step 1: Royal Homage</span>
+        <h2 class="text-xl font-black text-amber-300">👑 "WHO IS MY LORD?"</h2>
+        <p class="text-[11px] text-stone-300">Mantri, identify the true Raja among the other 3 courtiers (+100 🪙 Bonus)</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2" id="lord-candidates-container">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div id="lord-confirm-box" class="hidden darbar-panel p-3 rounded-2xl space-y-2">
+        <p class="text-xs text-amber-200">Proclaim <strong id="selected-lord-name" class="text-amber-400 font-black">AMIT</strong> as your rightful King?</p>
+        <div class="flex gap-2">
+          <button id="btn-confirm-lord" class="flex-1 py-2.5 bg-amber-500 text-stone-950 font-black text-xs uppercase rounded-xl active:scale-95">Proclaim King</button>
+          <button id="btn-change-lord" class="px-3 py-2.5 bg-stone-900 text-stone-400 text-xs font-bold uppercase rounded-xl active:scale-95">Change</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. DUNGEON INTERROGATION PHASE (STEP 2) -->
+    <section id="screen-interrogation" class="hidden w-full flex flex-col space-y-3.5 text-center py-1">
+      <div class="dungeon-panel p-3.5 rounded-2xl space-y-1">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-red-400">Step 2: Royal Cross-Examination</span>
+        <h2 class="text-xl font-black text-red-300">⛓️ THE DUNGEON INQUEST</h2>
+        <p class="text-[10px] text-stone-400">Question the suspects before the jail doors seal!</p>
+      </div>
+
+      <div class="relative w-40 h-40 mx-auto flex items-center justify-center my-1">
+        <svg class="w-full h-full" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="68" stroke="rgba(255,255,255,0.06)" stroke-width="10" fill="transparent"/>
+          <circle id="timer-ring" class="timer-ring-circle" cx="80" cy="80" r="68" stroke="#D4AF37" stroke-width="10" stroke-linecap="round" fill="transparent" stroke-dasharray="427.26" stroke-dashoffset="0"/>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span id="timer-number" class="text-4xl font-black tracking-tight text-amber-400">15</span>
+          <span class="text-[9px] uppercase tracking-widest font-bold text-stone-400">Seconds</span>
+        </div>
+      </div>
+
+      <div id="active-clue-box" class="hidden dungeon-panel p-2.5 rounded-xl text-xs text-amber-300">
+        <span class="font-bold text-amber-400">💡 Ancient Clue: </span>
+        <span id="active-clue-text">The Chor is seated in an odd seat!</span>
+      </div>
+
+      <button id="btn-ready-to-guess" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-amber-600 text-white font-black text-xs uppercase tracking-widest shadow-lg active:scale-95 transition">
+        ⚖️ Proceed to Jail Sentence
+      </button>
+    </section>
+
+    <!-- 9. JAIL SENTENCE ACCUSATION SCREEN (THIEF GUESS) -->
+    <section id="screen-mantri-guess" class="hidden w-full flex flex-col space-y-3.5 text-center py-1">
+      <div class="dungeon-panel p-3.5 rounded-2xl space-y-1 relative overflow-hidden">
+        <div class="jail-bars absolute inset-0 opacity-20 pointer-events-none"></div>
+        <span class="text-[10px] font-bold uppercase tracking-widest text-red-400">Royal Dungeon Sentence</span>
+        <h2 class="text-xl font-black text-white">WHO BELONGS IN JAIL?</h2>
+        <p class="text-[10px] text-red-200">The guilty thief will be locked in the dungeon and forfeit all round wealth!</p>
+      </div>
+
+      <div id="chor-candidates-container" class="grid grid-cols-2 gap-2.5 my-1">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div id="accusation-confirm-box" class="hidden dungeon-panel p-3.5 rounded-2xl space-y-2.5">
+        <p class="text-xs text-stone-200">
+          Sentence <strong id="accused-name-display" class="text-red-400 font-black">AMIT</strong> to the Royal Dungeon as the CHOR?
+        </p>
+        <div class="flex gap-2">
+          <button id="btn-confirm-accusation" class="flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-black text-xs uppercase active:scale-95 transition">
+            ⛓️ Lock in Dungeon
+          </button>
+          <button id="btn-cancel-choice" class="px-3 py-2.5 rounded-xl bg-stone-900 text-stone-400 text-xs font-bold uppercase active:scale-95 transition">
+            Pardon
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. DRAMATIC VERDICT REVEAL -->
+    <section id="screen-reveal-result" class="hidden w-full flex flex-col items-center space-y-4 text-center py-4">
+      <div class="darbar-panel p-3 rounded-2xl w-full">
+        <p class="text-[10px] font-bold uppercase tracking-widest text-amber-400 animate-pulse">Royal Court Judgment</p>
+        <h2 id="suspense-title" class="text-lg font-black text-white">UNFOLDING THE SCROLLS...</h2>
+      </div>
+
+      <div class="card-scene w-full max-w-[260px] h-[310px]">
+        <div id="suspense-card-inner" class="card-flip w-full h-full relative">
+          <div class="card-face w-full h-full rounded-3xl darbar-panel flex flex-col items-center justify-center space-y-2 p-5 absolute inset-0">
+            <span class="text-5xl animate-spin">⚖️</span>
+            <p class="text-xs font-black text-amber-400 tracking-widest uppercase">Weighing Truth</p>
+          </div>
+          <div id="suspense-card-result" class="card-face card-back w-full h-full rounded-3xl p-5 flex flex-col items-center justify-between absolute inset-0 border-2">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+
+      <div id="verdict-banner-container" class="hidden w-full darbar-panel p-3 rounded-2xl space-y-1">
+        <h3 id="verdict-main-heading" class="text-base font-black">🎯 VERDICT REACHED</h3>
+        <p id="verdict-lord-desc" class="text-xs text-amber-300"></p>
+        <p id="verdict-sub-desc" class="text-[11px] text-stone-300"></p>
+      </div>
+
+      <button id="btn-proceed-to-scores" class="hidden w-full py-3.5 rounded-2xl bg-amber-500 text-stone-950 font-black text-xs tracking-widest uppercase active:scale-95 transition">
+        📦 Open Ancient Treasure Vault
+      </button>
+    </section>
+
+    <!-- 11. TREASURE SCORE BREAKDOWN (NO "MOHURS" WORD, USES 🪙 & 📦) -->
+    <section id="screen-turn-score" class="hidden w-full flex flex-col space-y-3.5">
+      <div class="darbar-panel p-3 rounded-2xl text-center">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Assembly <span id="score-turn-badge">1</span> Concluded</span>
+        <h2 class="text-lg font-black text-white">📦 Royal Vault Vaulting</h2>
+      </div>
+
+      <div class="darbar-panel p-3 rounded-2xl space-y-2" id="round-scores-list">
+        <!-- Rendered dynamically with 🪙 and 📦 -->
+      </div>
+
+      <div id="round-multiplier-banner" class="hidden darbar-panel border-red-500/50 p-2.5 rounded-xl text-center text-xs font-bold text-red-400">
+        🔥 1.5× Imperial Multiplier credited to all treasures!
+      </div>
+
+      <button id="btn-next-turn-or-interval" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 text-stone-950 font-black text-xs tracking-widest uppercase active:scale-95 transition">
+        ➡️ Proceed to Next Court Session
+      </button>
+    </section>
+
+    <!-- 12. INTERVAL LEADERBOARD WITH DYNAMIC REORDER & WITTY COMMENTARY -->
+    <section id="screen-leaderboard" class="hidden w-full flex flex-col space-y-3.5 py-2">
+      <div class="darbar-panel p-3 rounded-2xl text-center">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Imperial Standings</span>
+        <h2 class="text-xl font-black text-white">🏆 THE ROYAL COFFERS</h2>
+        <p class="text-[10px] text-amber-300/80">Vault counts after Assembly #<span id="leaderboard-turn-num">4</span></p>
+      </div>
+
+      <!-- Live Witty Commentary Banner -->
+      <div id="leaderboard-witty-banner" class="darbar-panel border-amber-500/40 p-2.5 rounded-xl text-center text-xs font-semibold text-amber-300 italic">
+        "The court whispers: The crown feels unsteady upon the throne!"
+      </div>
+
+      <div id="leaderboard-ranked-list" class="space-y-2 relative min-h-[220px]">
+        <!-- Dynamic reordered animated rows -->
+      </div>
+
+      <button id="btn-resume-from-leaderboard" class="w-full py-3.5 rounded-2xl bg-amber-500 text-stone-950 font-black text-xs tracking-widest uppercase active:scale-95 transition">
+        ⚔️ Return to Grand Darbar
+      </button>
+    </section>
+
+    <!-- 13. GRAND FINAL RESULTS -->
+    <section id="screen-final-results" class="hidden w-full flex flex-col items-center space-y-4 text-center py-2">
+      <div class="darbar-panel p-3 rounded-2xl w-full">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Match Concluded</span>
+        <h2 class="text-2xl font-black text-white">👑 SUPREME EMPEROR</h2>
+      </div>
+
+      <div class="w-full darbar-panel p-5 rounded-3xl flex flex-col items-center space-y-2 bg-gradient-to-b from-amber-500/20 to-transparent">
+        <span class="text-5xl animate-bounce">👑</span>
+        <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">MASTER OF THE REALM</span>
+        <h3 id="winner-name-display" class="text-2xl font-black text-white">RAHUL</h3>
+        <p id="winner-score-display" class="text-lg font-black text-amber-400">🪙 8,450</p>
+      </div>
+
+      <div id="final-rankings-box" class="w-full space-y-1.5">
+        <!-- Rendered via JS -->
+      </div>
+
+      <div class="w-full darbar-panel p-3.5 rounded-2xl text-left space-y-2">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400 block">🏅 Royal Decrees & Honors</span>
+        <div id="final-achievements-list" class="grid grid-cols-2 gap-2 text-xs">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <div class="w-full space-y-2 pt-1">
+        <button id="btn-share-results" class="w-full py-3 rounded-xl bg-amber-600 text-stone-950 font-black text-xs uppercase tracking-wider active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span>📤</span> <span>Announce to Kingdom (Share)</span>
+        </button>
+        <button id="btn-play-again" class="w-full py-3 rounded-xl bg-stone-900 border border-amber-500/40 text-amber-300 text-xs font-black uppercase active:scale-95 transition">
+          🔄 Open New Darbar Match
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== HISTORY MODAL ==================== -->
+  <div id="modal-history" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-md darbar-panel p-5 rounded-3xl space-y-3 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-2">
+        <h3 class="text-sm font-black text-amber-300 uppercase">📜 Imperial Chronicles</h3>
+        <button id="btn-close-history" class="w-7 h-7 rounded-full bg-stone-900 text-amber-400 font-bold text-xs">✕</button>
+      </div>
+      <div id="history-content" class="space-y-2 text-xs"></div>
+    </div>
+  </div>
+
+  <div id="toast-notice" class="fixed bottom-6 z-50 bg-stone-900 border border-amber-500 px-4 py-2 rounded-2xl shadow-2xl text-xs font-bold text-amber-300 tracking-wide transition-all transform translate-y-20 opacity-0 pointer-events-none">
+    Decree announced
+  </div>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    const AudioManager = {
+      ctx: null,
+      soundEnabled: true,
+      init() {
+        if (!this.ctx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) this.ctx = new AudioContextClass();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.15) {
+        if (!this.soundEnabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      playClick() { this.playTone(550, 'triangle', 0.05, 0.1); },
+      playCardFlip() { this.playTone(350, 'sine', 0.12, 0.15); },
+      playTick() { this.playTone(850, 'square', 0.03, 0.04); },
+      playUrgentTick() { this.playTone(1300, 'sawtooth', 0.05, 0.09); },
+      playTimeUp() { this.playTone(200, 'sawtooth', 0.3, 0.2); },
+      playCorrect() {
+        [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 'sine', 0.25, 0.15), i * 90));
+      },
+      playWrong() {
+        [400, 320, 220].forEach((f, i) => setTimeout(() => this.playTone(f, 'sawtooth', 0.2, 0.15), i * 90));
+      },
+      playPower() {
+        [400, 600, 800, 1100].forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', 0.2, 0.15), i * 60));
+      },
+      playVictory() {
+        [523, 659, 783, 1046, 1318].forEach((f, i) => setTimeout(() => this.playTone(f, 'sine', 0.35, 0.2), i * 110));
+      }
+    };
+
+    const INDIAN_HISTORY_FACTS = [
+      "In the Mauryan Empire (c. 300 BCE), Chanakya's Arthashastra detailed court espionage, secret agents, and royal cross-examination.",
+      "The fabled Koh-i-Noor diamond was mined in the Golconda Sultanate of India and weighed over 186 carats in its original form.",
+      "The ancient Nalanda University (5th Century CE) housed over 9 million manuscripts in its 9-story royal library, Ratnodadhi.",
+      "Emperor Raja Raja Chola built the Brihadisvara Temple in 1010 CE using massive 80-tonne granite blocks without mortar.",
+      "The Delhi Iron Pillar, erected during the Gupta Dynasty (c. 400 CE), has resisted rust and corrosion for over 1,600 years.",
+      "The game of Chess originated in 6th-century Gupta India as 'Chaturanga', representing the four divisions of the royal military.",
+      "Rani Abbakka Chowta of Ullal defeated Portuguese armadas six times in the 16th century, earning the title 'Abhaya Rani'.",
+      "During the reign of Chandragupta Vikramaditya, gold coins (Dinaras) were so abundant it marked the 'Golden Age of Bharat'.",
+      "The Vijayanagara Empire's bazaar in Hampi was renowned worldwide for openly trading rubies, diamonds, and pearls by the kilogram.",
+      "Samudragupta, known as the 'Napoleon of India', was never defeated in battle and was also an accomplished Veena maestro.",
+      "Harsha Vardhana held the grand Prayag Assembly every 5 years, donating his entire royal treasury wealth to his subjects.",
+      "The Maratha Navy under Kanhoji Angre remained undefeated against European fleets along the Konkan coast for over 30 years."
+    ];
+
+    const WITTY_LEADERBOARD_LINES = [
+      "🔥 The court whispers: The crown sits heavy on the current master!",
+      "👀 Plotting in the shadows! Someone is preparing a daring treasury heist!",
+      "⚡ A sudden swing in fortunes! The royal treasurer is sweating nervously!",
+      "👑 Uneasy lies the head that wears the crown... the gap is closing fast!",
+      "🛡️ The guards are confused as the throne changes hands once more!"
+    ];
+
+    const ROLES = {
+      RAJA: { id: 'raja', name: 'Raja', icon: '👑', points: 1000, color: 'text-amber-400', desc: 'The Sovereign King. Bestows +1,000 🪙 to royal coffers.' },
+      MANTRI: { id: 'mantri', name: 'Mantri', icon: '🧠', points: 800, color: 'text-blue-400', desc: 'The Grand Vizier. Must recognize the King (+100 🪙) and arrest the Chor (+800 🪙).' },
+      CHOR: { id: 'chor', name: 'Chor', icon: '🥷', points: 800, color: 'text-red-400', desc: 'The Cunning Thief. Escapes with +800 🪙 if unarrested.' },
+      SIPAHI: { id: 'sipahi', name: 'Sipahi', icon: '🛡️', points: 500, color: 'text-emerald-400', desc: 'The Royal Guard. Protects the realm for +500 🪙.' }
+    };
+
+    const POWER_UPS = {
+      raja: { name: 'Royal Treasury Bonus', desc: '+200 🪙 bonus this assembly', icon: '👑', bonus: 200 },
+      mantri: { name: 'Royal Spy Clue', desc: 'Receive a secret clue about the Chor', icon: '🔍' },
+      chor: { name: 'Dungeon Escape Lockpick', desc: 'Steal 300 🪙 upon successful escape', icon: '💰', steal: 300 },
+      sipahi: { name: 'Guard Reinforcements', desc: '+5s extended cross-examination', icon: '⏱️', extraTime: 5 }
+    };
+
+    let gameState = {
+      players: [
+        { id: 0, name: 'Rahul', score: 0, powerUsed: false, stats: { rajaCount: 0, mantriCount: 0, chorCount: 0, sipahiCount: 0, mantriGuesses: 0, mantriCorrect: 0, lordGuesses: 0, lordCorrect: 0, chorEscapes: 0, powerUpsUsed: 0, bestSingleTurn: 0 } },
+        { id: 1, name: 'Amit', score: 0, powerUsed: false, stats: { rajaCount: 0, mantriCount: 0, chorCount: 0, sipahiCount: 0, mantriGuesses: 0, mantriCorrect: 0, lordGuesses: 0, lordCorrect: 0, chorEscapes: 0, powerUpsUsed: 0, bestSingleTurn: 0 } },
+        { id: 2, name: 'Vikram', score: 0, powerUsed: false, stats: { rajaCount: 0, mantriCount: 0, chorCount: 0, sipahiCount: 0, mantriGuesses: 0, mantriCorrect: 0, lordGuesses: 0, lordCorrect: 0, chorEscapes: 0, powerUpsUsed: 0, bestSingleTurn: 0 } },
+        { id: 3, name: 'Mohit', score: 0, powerUsed: false, stats: { rajaCount: 0, mantriCount: 0, chorCount: 0, sipahiCount: 0, mantriGuesses: 0, mantriCorrect: 0, lordGuesses: 0, lordCorrect: 0, chorEscapes: 0, powerUpsUsed: 0, bestSingleTurn: 0 } }
+      ],
+      settings: { totalTurns: 12, mode: 'classic', interrogationTime: 15, powerUpsEnabled: true },
+      currentTurn: 1,
+      currentPhase: 'setup',
+      roles: {},
+      privateRevealIndex: 0,
+      rajaId: null,
+      mantriId: null,
+      chorId: null,
+      sipahiId: null,
+      selectedLordId: null,
+      isLordCorrect: false,
+      selectedSuspectId: null,
+      timerLeft: 15,
+      timerInterval: null,
+      activeClue: null,
+      turnPowerUpsActive: {},
+      lastTurnResult: null,
+      turnHistory: [],
+      previousLeaderOrder: [0, 1, 2, 3]
+    };
+
+    const PersistenceManager = {
+      STORAGE_KEY: 'rmcs_darbar_state_2026',
+      HISTORY_KEY: 'rmcs_darbar_history_2026',
+      saveCurrentGame() {
+        if (gameState.currentPhase === 'setup' || gameState.currentPhase === 'finalResults') {
+          localStorage.removeItem(this.STORAGE_KEY);
+          return;
+        }
+        try {
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify({ ...gameState, timerInterval: null }));
+        } catch (e) {}
+      },
+      loadSavedGame() {
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      },
+      clearActiveGame() { localStorage.removeItem(this.STORAGE_KEY); },
+      saveCompletedMatch(summary) {
+        try {
+          const history = this.getMatchHistory();
+          history.unshift(summary);
+          if (history.length > 20) history.pop();
+          localStorage.setItem(this.HISTORY_KEY, JSON.stringify(history));
+        } catch (e) {}
+      },
+      getMatchHistory() {
+        try {
+          const raw = localStorage.getItem(this.HISTORY_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) { return []; }
+      }
+    };
+
+    const ScoringEngine = {
+      isFinalThird(currentTurn, totalTurns) {
+        return currentTurn >= (totalTurns - Math.floor(totalTurns / 3) + 1);
+      },
+      getMultiplier(currentTurn, totalTurns) {
+        return this.isFinalThird(currentTurn, totalTurns) ? 1.5 : 1.0;
+      },
+      calculateRoundScores(state, isMantriCorrect, isLordCorrect) {
+        const mult = this.getMultiplier(state.currentTurn, state.settings.totalTurns);
+        const earned = { 0: 0, 1: 0, 2: 0, 3: 0 };
+        const details = {};
+
+        // Raja
+        let rajaPoints = Math.round(ROLES.RAJA.points * mult);
+        if (state.turnPowerUpsActive[state.rajaId] === 'raja') {
+          rajaPoints += Math.round(POWER_UPS.raja.bonus * mult);
+        }
+        earned[state.rajaId] = rajaPoints;
+        details[state.rajaId] = { role: 'raja', base: rajaPoints };
+
+        // Sipahi
+        const sipahiPoints = Math.round(ROLES.SIPAHI.points * mult);
+        earned[state.sipahiId] = sipahiPoints;
+        details[state.sipahiId] = { role: 'sipahi', base: sipahiPoints };
+
+        // Mantri base & Lord Bonus
+        let mantriEarned = 0;
+        let lordBonus = 0;
+        if (isLordCorrect) {
+          lordBonus = Math.round(100 * mult);
+          mantriEarned += lordBonus;
+        }
+
+        if (isMantriCorrect) {
+          mantriEarned += Math.round(ROLES.MANTRI.points * mult);
+          earned[state.mantriId] = mantriEarned;
+          earned[state.chorId] = 0;
+          details[state.mantriId] = { role: 'mantri', base: mantriEarned, lordBonus, success: true };
+          details[state.chorId] = { role: 'chor', base: 0, success: false };
+        } else {
+          earned[state.mantriId] = mantriEarned;
+          let chorEarned = Math.round(ROLES.CHOR.points * mult);
+          if (state.turnPowerUpsActive[state.chorId] === 'chor') {
+            const steal = Math.round(POWER_UPS.chor.steal * mult);
+            chorEarned += steal;
+            earned[state.mantriId] = Math.max(0, earned[state.mantriId] - steal);
+          }
+          earned[state.chorId] = chorEarned;
+          details[state.mantriId] = { role: 'mantri', base: mantriEarned, lordBonus, success: false };
+          details[state.chorId] = { role: 'chor', base: chorEarned, success: true };
+        }
+
+        return { earned, details, multiplier: mult };
+      }
+    };
+
+    const GameApp = {
+      init() {
+        this.bindEvents();
+        const saved = PersistenceManager.loadSavedGame();
+        if (saved && saved.currentPhase !== 'setup' && saved.currentPhase !== 'finalResults') {
+          document.getElementById('resume-banner').classList.remove('hidden');
+          document.getElementById('resume-details').textContent = `Assembly #${saved.currentTurn} of ${saved.settings.totalTurns}`;
+        }
+      },
+
+      bindEvents() {
+        document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+          AudioManager.soundEnabled = !AudioManager.soundEnabled;
+          document.getElementById('sound-icon').textContent = AudioManager.soundEnabled ? '🔊' : '🔇';
+          this.showToast(AudioManager.soundEnabled ? 'Royal Tones On' : 'Muted');
+        });
+
+        document.getElementById('btn-start-game').addEventListener('click', () => this.handleStartGame());
+        
+        document.getElementById('btn-resume').addEventListener('click', () => {
+          AudioManager.playClick();
+          const saved = PersistenceManager.loadSavedGame();
+          if (saved) {
+            gameState = saved;
+            document.getElementById('resume-banner').classList.add('hidden');
+            this.renderPhaseView();
+          }
+        });
+        document.getElementById('btn-discard-saved').addEventListener('click', () => {
+          AudioManager.playClick();
+          PersistenceManager.clearActiveGame();
+          document.getElementById('resume-banner').classList.add('hidden');
+        });
+
+        document.getElementById('btn-begin-turn-handoff').addEventListener('click', () => this.startPrivateRevealFlow());
+        
+        // FIXED MULTI-PASS PARCHMENT HANDLER
+        document.getElementById('btn-ready-to-view').addEventListener('click', () => {
+          AudioManager.playClick();
+          this.showPrivateRoleCard();
+        });
+        
+        document.getElementById('role-card-inner').addEventListener('click', () => {
+          const card = document.getElementById('role-card-inner');
+          if (!card.classList.contains('flipped')) {
+            card.classList.add('flipped');
+            AudioManager.playCardFlip();
+          }
+        });
+
+        document.getElementById('btn-use-powerup').addEventListener('click', () => this.handlePowerUpActivation());
+        document.getElementById('btn-hide-role-pass').addEventListener('click', () => this.handleHideRoleAndAdvance());
+        
+        document.getElementById('btn-start-lord-guess').addEventListener('click', () => this.startLordGuessPhase());
+        document.getElementById('btn-confirm-lord').addEventListener('click', () => this.confirmLordChoice());
+        document.getElementById('btn-change-lord').addEventListener('click', () => {
+          AudioManager.playClick();
+          document.getElementById('lord-confirm-box').classList.add('hidden');
+          gameState.selectedLordId = null;
+        });
+
+        document.getElementById('btn-ready-to-guess').addEventListener('click', () => this.endInterrogationAndGuess());
+
+        document.getElementById('btn-cancel-choice').addEventListener('click', () => {
+          AudioManager.playClick();
+          document.getElementById('accusation-confirm-box').classList.add('hidden');
+          gameState.selectedSuspectId = null;
+        });
+        document.getElementById('btn-confirm-accusation').addEventListener('click', () => this.confirmSuspectAccusation());
+
+        document.getElementById('btn-proceed-to-scores').addEventListener('click', () => this.showRoundScoreBreakdown());
+        document.getElementById('btn-next-turn-or-interval').addEventListener('click', () => this.advanceFromRoundScore());
+        document.getElementById('btn-resume-from-leaderboard').addEventListener('click', () => this.startTurn(gameState.currentTurn + 1));
+
+        document.getElementById('btn-open-history').addEventListener('click', () => this.openHistoryModal());
+        document.getElementById('btn-close-history').addEventListener('click', () => document.getElementById('modal-history').classList.add('hidden'));
+
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+          AudioManager.playClick();
+          this.showScreen('screen-setup');
+          document.getElementById('header-turn-badge').classList.add('hidden');
+        });
+        document.getElementById('btn-share-results').addEventListener('click', () => this.shareResults());
+      },
+
+      showToast(msg) {
+        const toast = document.getElementById('toast-notice');
+        toast.textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2200);
+      },
+
+      showScreen(screenId) {
+        const screens = [
+          'screen-setup', 'screen-turn-intro', 'screen-handoff', 'screen-private-reveal',
+          'screen-court-session', 'screen-guess-lord', 'screen-interrogation', 'screen-mantri-guess',
+          'screen-reveal-result', 'screen-turn-score', 'screen-leaderboard', 'screen-final-results'
+        ];
+        screens.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        const active = document.getElementById(screenId);
+        if (active) active.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      handleStartGame() {
+        AudioManager.playClick();
+        const p1 = document.getElementById('input-p1').value.trim() || 'Rahul';
+        const p2 = document.getElementById('input-p2').value.trim() || 'Amit';
+        const p3 = document.getElementById('input-p3').value.trim() || 'Vikram';
+        const p4 = document.getElementById('input-p4').value.trim() || 'Mohit';
+
+        const totalTurns = parseInt(document.getElementById('select-turns').value, 10);
+        const mode = document.getElementById('select-mode').value;
+        const powerUpsEnabled = document.getElementById('toggle-powerups').checked;
+
+        let interrogationTime = 15;
+        if (mode === 'fast') interrogationTime = 10;
+        if (mode === 'expert') interrogationTime = 8;
+        if (mode === 'chaos') interrogationTime = 12;
+
+        gameState = {
+          players: [
+            { id: 0, name: p1, score: 0, powerUsed: false, stats: { rajaCount: 0, mantriCount: 0, chorCount: 0, sipahiCount: 0, mantriGuesses: 0, mantriCorrect: 0, lordGuesses: 0, lordCorrect: 0, chorEscapes: 0, powerUpsUsed: 0, bestSingleTurn: 0 } },
+            { id: 1, name: p2, score: 0, powerUsed: false, stats: { rajaCount: 0, mantriCount: 0, chorCount: 0, sipahiCount: 0, mantriGuesses: 0, mantriCorrect: 0, lordGuesses: 0, lordCorrect: 0, chorEscapes: 0, powerUpsUsed: 0, bestSingleTurn: 0 } },
+            { id: 2, name: p3, score: 0, powerUsed: false, stats: { rajaCount: 0, mantriCount: 0, chorCount: 0, sipahiCount: 0, mantriGuesses: 0, mantriCorrect: 0, lordGuesses: 0, lordCorrect: 0, chorEscapes: 0, powerUpsUsed: 0, bestSingleTurn: 0 } },
+            { id: 3, name: p4, score: 0, powerUsed: false, stats: { rajaCount: 0, mantriCount: 0, chorCount: 0, sipahiCount: 0, mantriGuesses: 0, mantriCorrect: 0, lordGuesses: 0, lordCorrect: 0, chorEscapes: 0, powerUpsUsed: 0, bestSingleTurn: 0 } }
+          ],
+          settings: { totalTurns, mode, interrogationTime, powerUpsEnabled },
+          currentTurn: 1,
+          currentPhase: 'turnIntro',
+          roles: {},
+          privateRevealIndex: 0,
+          rajaId: null,
+          mantriId: null,
+          chorId: null,
+          sipahiId: null,
+          selectedLordId: null,
+          isLordCorrect: false,
+          selectedSuspectId: null,
+          timerLeft: interrogationTime,
+          timerInterval: null,
+          activeClue: null,
+          turnPowerUpsActive: {},
+          lastTurnResult: null,
+          turnHistory: [],
+          previousLeaderOrder: [0, 1, 2, 3]
+        };
+
+        document.getElementById('header-turn-badge').classList.remove('hidden');
+        this.startTurn(1);
+      },
+
+      startTurn(turnNum) {
+        gameState.currentTurn = turnNum;
+        gameState.currentPhase = 'turnIntro';
+        gameState.turnPowerUpsActive = {};
+        gameState.activeClue = null;
+        gameState.selectedLordId = null;
+        gameState.selectedSuspectId = null;
+
+        // Shuffle roles
+        const roleKeys = ['raja', 'mantri', 'chor', 'sipahi'].sort(() => Math.random() - 0.5);
+        gameState.roles = { 0: roleKeys[0], 1: roleKeys[1], 2: roleKeys[2], 3: roleKeys[3] };
+
+        for (let pId in gameState.roles) {
+          const id = parseInt(pId, 10);
+          const r = gameState.roles[pId];
+          if (r === 'raja') gameState.rajaId = id;
+          if (r === 'mantri') gameState.mantriId = id;
+          if (r === 'chor') gameState.chorId = id;
+          if (r === 'sipahi') gameState.sipahiId = id;
+        }
+
+        document.getElementById('current-turn-num').textContent = gameState.currentTurn;
+        document.getElementById('total-turn-num').textContent = gameState.settings.totalTurns;
+        const isBoost = ScoringEngine.isFinalThird(gameState.currentTurn, gameState.settings.totalTurns);
+        const boostPill = document.getElementById('final-third-pill');
+        if (isBoost) boostPill.classList.remove('hidden');
+        else boostPill.classList.add('hidden');
+
+        document.getElementById('intro-turn-number').textContent = gameState.currentTurn;
+        const boostCard = document.getElementById('intro-boost-card');
+        if (isBoost) boostCard.classList.remove('hidden');
+        else boostCard.classList.add('hidden');
+
+        // Random Indian History Fact
+        const factIndex = (gameState.currentTurn - 1) % INDIAN_HISTORY_FACTS.length;
+        document.getElementById('history-fact-text').textContent = `"${INDIAN_HISTORY_FACTS[factIndex]}"`;
+
+        // Seated Darbar overview (names and seats only - no coin leak)
+        const seats = ['North Seat', 'East Seat', 'South Seat', 'West Seat'];
+        const miniScores = document.getElementById('intro-mini-scores');
+        miniScores.innerHTML = gameState.players.map((p, idx) => `
+          <div class="bg-stone-950/80 p-2.5 rounded-xl border border-amber-500/30">
+            <span class="text-[9px] text-amber-500 font-bold block">${seats[idx]}</span>
+            <strong class="text-xs text-white block">${p.name}</strong>
+          </div>
+        `).join('');
+
+        this.showScreen('screen-turn-intro');
+        PersistenceManager.saveCurrentGame();
+      },
+
+      startPrivateRevealFlow() {
+        gameState.privateRevealIndex = 0;
+        this.showHandoffScreen();
+      },
+
+      showHandoffScreen() {
+        gameState.currentPhase = 'handoff';
+        const player = gameState.players[gameState.privateRevealIndex];
+        document.getElementById('handoff-player-name').textContent = player.name;
+        this.showScreen('screen-handoff');
+        PersistenceManager.saveCurrentGame();
+      },
+
+      showPrivateRoleCard() {
+        gameState.currentPhase = 'privateReveal';
+        const player = gameState.players[gameState.privateRevealIndex];
+        const roleKey = gameState.roles[player.id];
+        const role = ROLES[roleKey.toUpperCase()];
+
+        document.getElementById('reveal-player-header').textContent = `${player.name}'s Secret Scroll`;
+        document.getElementById('card-p-num').textContent = gameState.privateRevealIndex + 1;
+        document.getElementById('role-card-inner').classList.remove('flipped');
+
+        // Pure role decree without player bank balance
+        const back = document.getElementById('card-back-container');
+        back.innerHTML = `
+          <div class="w-full flex justify-between items-center ${role.color} text-[10px] font-bold">
+            <span>👑 ${role.name.toUpperCase()}</span>
+            <span>+${Math.round(role.points * ScoringEngine.getMultiplier(gameState.currentTurn, gameState.settings.totalTurns))} 🪙</span>
+          </div>
+          <div class="flex flex-col items-center space-y-1.5 text-center">
+            <div class="text-5xl drop-shadow-[0_0_10px_rgba(212,175,55,0.4)]">${role.icon}</div>
+            <h2 class="text-2xl font-black ${role.color}">${role.name}</h2>
+            <p class="text-xs text-amber-100 max-w-[210px] leading-snug">${role.desc}</p>
+          </div>
+          <span class="text-[9px] uppercase tracking-widest text-amber-400/80 font-bold">Confidential Mandate</span>
+        `;
+
+        const pwrBar = document.getElementById('private-powerup-bar');
+        const pwrBtn = document.getElementById('btn-use-powerup');
+        if (gameState.settings.powerUpsEnabled && !player.powerUsed) {
+          const power = POWER_UPS[roleKey];
+          document.getElementById('powerup-btn-label').textContent = `⚡ Use ${power.name}`;
+          pwrBar.classList.remove('hidden');
+          pwrBtn.disabled = false;
+        } else {
+          pwrBar.classList.add('hidden');
+        }
+
+        this.showScreen('screen-private-reveal');
+        PersistenceManager.saveCurrentGame();
+      },
+
+      handlePowerUpActivation() {
+        const player = gameState.players[gameState.privateRevealIndex];
+        const roleKey = gameState.roles[player.id];
+        if (player.powerUsed) return;
+        player.powerUsed = true;
+        player.stats.powerUpsUsed++;
+        gameState.turnPowerUpsActive[player.id] = roleKey;
+
+        AudioManager.playPower();
+        const pwrBtn = document.getElementById('btn-use-powerup');
+        pwrBtn.disabled = true;
+        pwrBtn.innerHTML = `<span>✅</span> Relic Unleashed!`;
+
+        if (roleKey === 'mantri') {
+          const chor = gameState.players[gameState.chorId];
+          const hints = [
+            `The Chor is sitting at Seat #${gameState.chorId + 1}!`,
+            `The Chor's name has ${chor.name.length} letters!`,
+            `The Chor's name begins with letter "${chor.name.charAt(0)}"!`
+          ];
+          gameState.activeClue = hints[Math.floor(Math.random() * hints.length)];
+          this.showToast(`Relic Clue: ${gameState.activeClue}`);
+        } else if (roleKey === 'sipahi') {
+          gameState.timerLeft += POWER_UPS.sipahi.extraTime;
+          this.showToast('+5s Guard Reinforcement added!');
+        } else if (roleKey === 'raja') {
+          this.showToast('+200 🪙 queued!');
+        } else if (roleKey === 'chor') {
+          this.showToast('Dungeon Lockpick Armed!');
+        }
+      },
+
+      handleHideRoleAndAdvance() {
+        AudioManager.playCardFlip();
+        gameState.privateRevealIndex++;
+        if (gameState.privateRevealIndex < 4) {
+          this.showHandoffScreen();
+        } else {
+          this.showCourtSession();
+        }
+      },
+
+      showCourtSession() {
+        gameState.currentPhase = 'courtSession';
+        this.showScreen('screen-court-session');
+        PersistenceManager.saveCurrentGame();
+      },
+
+      // --- STEP 1: MANTRI GUESSES "WHO IS MY LORD?" ---
+      startLordGuessPhase() {
+        AudioManager.playClick();
+        gameState.currentPhase = 'guessLord';
+        const mantriId = gameState.mantriId;
+        const lordContainer = document.getElementById('lord-candidates-container');
+        lordContainer.innerHTML = '';
+
+        const candidates = gameState.players.filter(p => p.id !== mantriId);
+        candidates.forEach(c => {
+          const card = document.createElement('button');
+          card.className = 'darbar-panel p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 active:scale-95 transition';
+          card.innerHTML = `
+            <span class="text-3xl">👑</span>
+            <strong class="text-xs text-white block truncate w-full">${c.name}</strong>
+            <span class="text-[9px] text-amber-400 uppercase font-bold">Seat #${c.id + 1}</span>
+          `;
+          card.onclick = () => {
+            AudioManager.playClick();
+            gameState.selectedLordId = c.id;
+            document.getElementById('selected-lord-name').textContent = c.name.toUpperCase();
+            document.getElementById('lord-confirm-box').classList.remove('hidden');
+          };
+          lordContainer.appendChild(card);
+        });
+
+        document.getElementById('lord-confirm-box').classList.add('hidden');
+        this.showScreen('screen-guess-lord');
+        PersistenceManager.saveCurrentGame();
+      },
+
+      confirmLordChoice() {
+        AudioManager.playClick();
+        const mantriPlayer = gameState.players[gameState.mantriId];
+        mantriPlayer.stats.lordGuesses++;
+        gameState.isLordCorrect = (gameState.selectedLordId === gameState.rajaId);
+        if (gameState.isLordCorrect) mantriPlayer.stats.lordCorrect++;
+
+        this.startInterrogationPhase();
+      },
+
+      // --- STEP 2: DUNGEON INTERROGATION ---
+      startInterrogationPhase() {
+        gameState.currentPhase = 'interrogation';
+        gameState.timerLeft = gameState.settings.interrogationTime;
+        if (gameState.turnPowerUpsActive[gameState.sipahiId] === 'sipahi') {
+          gameState.timerLeft += POWER_UPS.sipahi.extraTime;
+        }
+
+        const clueBox = document.getElementById('active-clue-box');
+        if (gameState.activeClue) {
+          document.getElementById('active-clue-text').textContent = gameState.activeClue;
+          clueBox.classList.remove('hidden');
+        } else {
+          clueBox.classList.add('hidden');
+        }
+
+        this.showScreen('screen-interrogation');
+        this.resumeInterrogationTimer();
+        PersistenceManager.saveCurrentGame();
+      },
+
+      resumeInterrogationTimer() {
+        if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+        const timerNum = document.getElementById('timer-number');
+        const timerRing = document.getElementById('timer-ring');
+        const totalDuration = gameState.settings.interrogationTime + (gameState.turnPowerUpsActive[gameState.sipahiId] === 'sipahi' ? 5 : 0);
+        const circumference = 2 * Math.PI * 68;
+
+        timerNum.textContent = gameState.timerLeft;
+
+        gameState.timerInterval = setInterval(() => {
+          gameState.timerLeft--;
+          timerNum.textContent = gameState.timerLeft;
+
+          const progress = Math.max(0, gameState.timerLeft / totalDuration);
+          timerRing.style.strokeDashoffset = circumference - (progress * circumference);
+
+          if (gameState.timerLeft <= 5 && gameState.timerLeft > 0) {
+            timerRing.style.stroke = '#9B111E';
+            AudioManager.playUrgentTick();
+          } else if (gameState.timerLeft > 5) {
+            timerRing.style.stroke = '#D4AF37';
+            AudioManager.playTick();
+          }
+
+          if (gameState.timerLeft <= 0) {
+            clearInterval(gameState.timerInterval);
+            AudioManager.playTimeUp();
+            this.endInterrogationAndGuess();
+          }
+        }, 1000);
+      },
+
+      // --- STEP 3: ACCUSE CHOR (EXCLUDES SELECTED LORD) ---
+      endInterrogationAndGuess() {
+        if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+        gameState.currentPhase = 'mantriGuess';
+
+        const chorContainer = document.getElementById('chor-candidates-container');
+        chorContainer.innerHTML = '';
+
+        const candidates = gameState.players.filter(p => p.id !== gameState.mantriId && p.id !== gameState.selectedLordId);
+
+        candidates.forEach(c => {
+          const card = document.createElement('button');
+          card.className = 'dungeon-panel p-4 rounded-2xl flex flex-col items-center justify-center space-y-2 active:scale-95 transition';
+          card.innerHTML = `
+            <div class="w-14 h-14 rounded-full bg-stone-900 border border-red-500/60 flex items-center justify-center text-3xl shadow-inner">
+              ⛓️
+            </div>
+            <strong class="text-sm font-black text-white">${c.name}</strong>
+            <span class="text-[9px] text-red-400 uppercase font-bold tracking-wider">Accuse as Thief</span>
+          `;
+          card.onclick = () => {
+            AudioManager.playClick();
+            gameState.selectedSuspectId = c.id;
+            document.getElementById('accused-name-display').textContent = c.name.toUpperCase();
+            document.getElementById('accusation-confirm-box').classList.remove('hidden');
+          };
+          chorContainer.appendChild(card);
+        });
+
+        document.getElementById('accusation-confirm-box').classList.add('hidden');
+        this.showScreen('screen-mantri-guess');
+        PersistenceManager.saveCurrentGame();
+      },
+
+      confirmSuspectAccusation() {
+        AudioManager.playClick();
+        if (gameState.selectedSuspectId === null) return;
+        this.executeDramaticReveal(gameState.selectedSuspectId);
+      },
+
+      // --- DRAMATIC VERDICT REVEAL ---
+      executeDramaticReveal(accusedPlayerId) {
+        gameState.currentPhase = 'revealResult';
+        this.showScreen('screen-reveal-result');
+
+        const isMantriCorrect = (accusedPlayerId === gameState.chorId);
+        const accusedPlayer = gameState.players[accusedPlayerId];
+        const mantriPlayer = gameState.players[gameState.mantriId];
+        const chorPlayer = gameState.players[gameState.chorId];
+        const rajaPlayer = gameState.players[gameState.rajaId];
+
+        mantriPlayer.stats.mantriGuesses++;
+        if (isMantriCorrect) mantriPlayer.stats.mantriCorrect++;
+        else chorPlayer.stats.chorEscapes++;
+
+        const suspenseInner = document.getElementById('suspense-card-inner');
+        const suspenseHeading = document.getElementById('suspense-title');
+        const verdictBanner = document.getElementById('verdict-banner-container');
+        const proceedBtn = document.getElementById('btn-proceed-to-scores');
+
+        suspenseInner.classList.remove('flipped');
+        verdictBanner.classList.add('hidden');
+        proceedBtn.classList.add('hidden');
+        suspenseHeading.textContent = 'IMPERIAL VERDICT PENDING...';
+
+        setTimeout(() => {
+          suspenseHeading.textContent = `UNMASKING ${accusedPlayer.name.toUpperCase()}...`;
+          AudioManager.playCardFlip();
+        }, 1200);
+
+        setTimeout(() => {
+          suspenseInner.classList.add('flipped');
+          const resultCard = document.getElementById('suspense-card-result');
+
+          if (isMantriCorrect) {
+            resultCard.className = 'card-face card-back w-full h-full rounded-3xl p-5 flex flex-col items-center justify-between absolute inset-0 border-2 border-emerald-500 dungeon-panel text-emerald-400';
+            resultCard.innerHTML = `
+              <span class="text-[10px] font-black uppercase tracking-widest text-emerald-400">GUILTY THIEF CONVICTED</span>
+              <div class="flex flex-col items-center space-y-1 text-center">
+                <span class="text-5xl animate-bounce">⛓️🥷</span>
+                <h3 class="text-xl font-black text-white">${accusedPlayer.name}</h3>
+                <span class="text-xs font-bold text-emerald-400">IS LOCKED IN JAIL!</span>
+              </div>
+              <span class="text-[10px] text-stone-300">Mantri awarded +${Math.round(800 * ScoringEngine.getMultiplier(gameState.currentTurn, gameState.settings.totalTurns))} 🪙</span>
+            `;
+            AudioManager.playCorrect();
+            confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
+
+            document.getElementById('verdict-main-heading').textContent = '🎯 CHOR CONVICTED TO JAIL!';
+            document.getElementById('verdict-main-heading').className = 'text-base font-black text-emerald-400';
+          } else {
+            resultCard.className = 'card-face card-back w-full h-full rounded-3xl p-5 flex flex-col items-center justify-between absolute inset-0 border-2 border-red-500 dungeon-panel text-red-400';
+            resultCard.innerHTML = `
+              <span class="text-[10px] font-black uppercase tracking-widest text-red-400">INNOCENT SENTENCED</span>
+              <div class="flex flex-col items-center space-y-1 text-center">
+                <span class="text-5xl animate-bounce">🏃🥷</span>
+                <h3 class="text-xl font-black text-white">${chorPlayer.name}</h3>
+                <span class="text-xs font-bold text-red-400">THIEF ESCAPED WITH VAULT!</span>
+              </div>
+              <span class="text-[10px] text-stone-300">Mantri forfeited capture treasure!</span>
+            `;
+            AudioManager.playWrong();
+
+            document.getElementById('verdict-main-heading').textContent = '❌ WRONG CONVICTION!';
+            document.getElementById('verdict-main-heading').className = 'text-base font-black text-red-400';
+          }
+
+          const lordDesc = document.getElementById('verdict-lord-desc');
+          if (gameState.isLordCorrect) {
+            lordDesc.textContent = `👑 Homage Correct: Recognized ${rajaPlayer.name} as Lord (+100 🪙 bonus)!`;
+            lordDesc.className = 'text-xs text-amber-300 font-bold';
+          } else {
+            lordDesc.textContent = `👑 Homage Failed: True Lord was ${rajaPlayer.name} (+0 🪙 Lord bonus).`;
+            lordDesc.className = 'text-xs text-stone-400';
+          }
+
+          document.getElementById('verdict-sub-desc').textContent = `Real Roles: Raja (${rajaPlayer.name}), Mantri (${mantriPlayer.name}), Chor (${chorPlayer.name}), Sipahi (${gameState.players[gameState.sipahiId].name})`;
+
+          verdictBanner.classList.remove('hidden');
+          proceedBtn.classList.remove('hidden');
+        }, 2200);
+
+        // Scores calculation
+        const scoreCalc = ScoringEngine.calculateRoundScores(gameState, isMantriCorrect, gameState.isLordCorrect);
+        gameState.lastTurnResult = {
+          turn: gameState.currentTurn,
+          isMantriCorrect,
+          isLordCorrect: gameState.isLordCorrect,
+          earned: scoreCalc.earned,
+          details: scoreCalc.details,
+          multiplier: scoreCalc.multiplier,
+          roles: { ...gameState.roles }
+        };
+
+        for (let pId in scoreCalc.earned) {
+          const idNum = parseInt(pId, 10);
+          const pts = scoreCalc.earned[pId];
+          gameState.players[idNum].score += pts;
+
+          const rKey = gameState.roles[idNum];
+          if (rKey === 'raja') gameState.players[idNum].stats.rajaCount++;
+          if (rKey === 'mantri') gameState.players[idNum].stats.mantriCount++;
+          if (rKey === 'chor') gameState.players[idNum].stats.chorCount++;
+          if (rKey === 'sipahi') gameState.players[idNum].stats.sipahiCount++;
+
+          if (pts > gameState.players[idNum].stats.bestSingleTurn) {
+            gameState.players[idNum].stats.bestSingleTurn = pts;
+          }
+        }
+
+        gameState.turnHistory.push(gameState.lastTurnResult);
+        PersistenceManager.saveCurrentGame();
+      },
+
+      // --- TREASURE BREAKDOWN (NO "MOHURS", USES 🪙 & 📦) ---
+      showRoundScoreBreakdown() {
+        gameState.currentPhase = 'turnScore';
+        document.getElementById('score-turn-badge').textContent = gameState.currentTurn;
+
+        const res = gameState.lastTurnResult;
+        const list = document.getElementById('round-scores-list');
+        list.innerHTML = '';
+
+        gameState.players.forEach(p => {
+          const roleKey = res.roles[p.id];
+          const role = ROLES[roleKey.toUpperCase()];
+          const earnedPts = res.earned[p.id];
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-stone-950/80 border border-amber-500/30';
+          row.innerHTML = `
+            <div class="flex items-center space-x-2.5">
+              <span class="text-2xl">${role.icon}</span>
+              <div>
+                <strong class="text-xs text-white">${p.name} <span class="${role.color}">(${role.name})</span></strong>
+                <span class="text-[10px] text-amber-200/70 flex items-center gap-1">📦 ${p.score} 🪙</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-xs font-black ${earnedPts > 0 ? 'text-amber-400' : 'text-stone-500'}">
+                ${earnedPts > 0 ? '+' : ''}${earnedPts} 🪙
+              </span>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+
+        const multBanner = document.getElementById('round-multiplier-banner');
+        if (res.multiplier > 1.0) multBanner.classList.remove('hidden');
+        else multBanner.classList.add('hidden');
+
+        this.showScreen('screen-turn-score');
+        PersistenceManager.saveCurrentGame();
+      },
+
+      advanceFromRoundScore() {
+        AudioManager.playClick();
+        const total = gameState.settings.totalTurns;
+        const current = gameState.currentTurn;
+        const intervalSize = Math.floor(total / 3);
+
+        if (current < total && current % intervalSize === 0) {
+          this.showIntervalLeaderboard();
+        } else if (current >= total) {
+          this.showFinalResults();
+        } else {
+          this.startTurn(current + 1);
+        }
+      },
+
+      // --- DYNAMIC ANIMATED LEADERBOARD WITH WITTY LINES ---
+      showIntervalLeaderboard() {
+        gameState.currentPhase = 'leaderboard';
+        document.getElementById('leaderboard-turn-num').textContent = gameState.currentTurn;
+        
+        const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
+        const currentOrder = sorted.map(p => p.id);
+
+        // Pick random witty royal commentary
+        const wittyText = WITTY_LEADERBOARD_LINES[Math.floor(Math.random() * WITTY_LEADERBOARD_LINES.length)];
+        document.getElementById('leaderboard-witty-banner').textContent = wittyText;
+
+        const list = document.getElementById('leaderboard-ranked-list');
+        list.innerHTML = '';
+        const podiumIcons = ['🥇', '🥈', '🥉', '4️⃣'];
+
+        sorted.forEach((p, idx) => {
+          const item = document.createElement('div');
+          item.className = 'leaderboard-row darbar-panel p-3 rounded-2xl flex items-center justify-between transform translate-y-4 opacity-0 transition-all duration-500';
+          item.innerHTML = `
+            <div class="flex items-center space-x-3">
+              <span class="text-2xl">${podiumIcons[idx]}</span>
+              <div>
+                <h4 class="text-xs font-black text-white">${p.name}</h4>
+                <p class="text-[10px] text-amber-400/70">Best: +${p.stats.bestSingleTurn} 🪙</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-sm font-black text-amber-400">🪙 ${p.score}</span>
+            </div>
+          `;
+          list.appendChild(item);
+          
+          // Staggered smooth animation in
+          setTimeout(() => {
+            item.classList.remove('translate-y-4', 'opacity-0');
+          }, idx * 120 + 50);
+        });
+
+        gameState.previousLeaderOrder = currentOrder;
+        this.showScreen('screen-leaderboard');
+        PersistenceManager.saveCurrentGame();
+      },
+
+      showFinalResults() {
+        gameState.currentPhase = 'finalResults';
+        const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
+        const winner = sorted[0];
+
+        document.getElementById('winner-name-display').textContent = winner.name.toUpperCase();
+        document.getElementById('winner-score-display').textContent = `🪙 ${winner.score.toLocaleString()}`;
+
+        const rankingsBox = document.getElementById('final-rankings-box');
+        rankingsBox.innerHTML = '';
+        const podium = ['🥇 1st', '🥈 2nd', '🥉 3rd', '4️⃣ 4th'];
+
+        sorted.forEach((p, idx) => {
+          const row = document.createElement('div');
+          row.className = 'darbar-panel p-2.5 rounded-xl flex items-center justify-between';
+          row.innerHTML = `
+            <span class="text-xs font-black text-amber-400">${podium[idx]} ${p.name}</span>
+            <span class="text-xs font-black text-white">🪙 ${p.score.toLocaleString()}</span>
+          `;
+          rankingsBox.appendChild(row);
+        });
+
+        const badges = [
+          { name: '👑 Grand Maharaja', player: winner.name, desc: `Supreme Champion with ${winner.score} 🪙` }
+        ];
+        const mantriStar = [...gameState.players].sort((a,b) => b.stats.lordCorrect - a.stats.lordCorrect)[0];
+        if (mantriStar && mantriStar.stats.lordCorrect > 0) {
+          badges.push({ name: '👁️ Loyal Vizier', player: mantriStar.name, desc: `Recognized King ${mantriStar.stats.lordCorrect} times` });
+        }
+
+        const badgeBox = document.getElementById('final-achievements-list');
+        badgeBox.innerHTML = badges.map(b => `
+          <div class="bg-stone-950 p-2 rounded-xl border border-amber-500/30">
+            <span class="font-bold text-amber-300 block">${b.name}</span>
+            <span class="text-stone-300 font-semibold block text-[10px]">${b.player}</span>
+            <span class="text-[9px] text-stone-400 block">${b.desc}</span>
+          </div>
+        `).join('');
+
+        AudioManager.playVictory();
+        confetti({ particleCount: 120, spread: 80, origin: { y: 0.5 } });
+
+        PersistenceManager.saveCompletedMatch({
+          date: new Date().toLocaleDateString(),
+          winner: winner.name,
+          winnerScore: winner.score,
+          totalTurns: gameState.settings.totalTurns,
+          mode: gameState.settings.mode
+        });
+
+        PersistenceManager.clearActiveGame();
+        this.showScreen('screen-final-results');
+      },
+
+      shareResults() {
+        AudioManager.playClick();
+        const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
+        const text = `👑 SHAHI DARBAR CHAMPIONSHIP
+🏆 Emperor: ${sorted[0].name} (🪙 ${sorted[0].score})
+🥇 ${sorted[0].name} — 🪙 ${sorted[0].score}
+🥈 ${sorted[1].name} — 🪙 ${sorted[1].score}
+🥉 ${sorted[2].name} — 🪙 ${sorted[2].score}
+4️⃣ ${sorted[3].name} — 🪙 ${sorted[3].score}`;
+
+        if (navigator.share) {
+          navigator.share({ title: 'Shahi Darbar Results', text }).catch(() => {});
+        } else {
+          navigator.clipboard.writeText(text).then(() => this.showToast('Royal Decree Copied to Clipboard! 📋'));
+        }
+      },
+
+      openHistoryModal() {
+        AudioManager.playClick();
+        const history = PersistenceManager.getMatchHistory();
+        const content = document.getElementById('history-content');
+        if (!history || history.length === 0) {
+          content.innerHTML = `<p class="text-stone-400 text-center py-4">No past chronicles found.</p>`;
+        } else {
+          content.innerHTML = history.map(h => `
+            <div class="bg-stone-950 p-2.5 rounded-xl border border-amber-500/30">
+              <span class="font-bold text-amber-400">🏆 Emperor: ${h.winner} (🪙 ${h.winnerScore})</span>
+              <span class="text-[10px] text-stone-400 block">${h.totalTurns} Assemblies • ${h.date}</span>
+            </div>
+          `).join('');
+        }
+        document.getElementById('modal-history').classList.remove('hidden');
+      },
+
+      renderPhaseView() {
+        if (gameState.currentPhase === 'turnIntro') this.startTurn(gameState.currentTurn);
+        else if (gameState.currentPhase === 'handoff') this.showHandoffScreen();
+        else if (gameState.currentPhase === 'privateReveal') this.showPrivateRoleCard();
+        else if (gameState.currentPhase === 'courtSession') this.showCourtSession();
+        else if (gameState.currentPhase === 'guessLord') this.startLordGuessPhase();
+        else if (gameState.currentPhase === 'interrogation') this.startInterrogationPhase();
+        else if (gameState.currentPhase === 'mantriGuess') this.endInterrogationAndGuess();
+        else if (gameState.currentPhase === 'turnScore') this.showRoundScoreBreakdown();
+        else if (gameState.currentPhase === 'leaderboard') this.showIntervalLeaderboard();
+        else if (gameState.currentPhase === 'finalResults') this.showFinalResults();
+        else this.showScreen('screen-setup');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => GameApp.init());
+  </script>
+</body>
+</html>
